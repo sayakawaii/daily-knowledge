@@ -20041,6 +20041,389 @@ function Day55() {
   );
 }
 
+function condEntropy(s: string) {
+  const uni: Record<string, number> = {};
+  const bi: Record<string, number> = {};
+  for (let i = 0; i < s.length - 1; i++) {
+    uni[s[i]] = (uni[s[i]] || 0) + 1;
+    const b = s[i] + s[i + 1];
+    bi[b] = (bi[b] || 0) + 1;
+  }
+  const n = s.length - 1;
+  let H = 0;
+  for (const b in bi) H -= (bi[b] / n) * Math.log2(bi[b] / uni[b[0]]);
+  return H;
+}
+
+const VOY_SAMPLE_EN =
+  "in the beginning of the fifteenth century somewhere in central europe a few scribes sat down with a stack of calfskin pages and filled them with a script that nobody has been able to read since then the book has plants that do not exist naked women bathing in green pools and circles of stars and for six hundred years kings scholars codebreakers and computers have tried to make it speak the parchment was dated by radiocarbon to the years between fourteen hundred and four and fourteen hundred and thirty eight but that tells us when the animals died not when the ink touched the page the text runs from left to right in tidy paragraphs with spaces between words and the same short words repeat again and again sometimes three times in a row which is rare in any known language statistics cannot tell us what the book says but they can tell us what it is not and that is already a great deal of information about a mystery";
+
+const VOY_TOY_CODE: Record<string, string> = {
+  a: "ok", b: "qok", c: "ch", d: "dy", e: "o", f: "ar", g: "ol", h: "che", i: "ai", j: "qot", k: "ot", l: "al", m: "aiin",
+  n: "in", o: "dai", p: "sh", q: "or", r: "y", s: "ee", t: "ke", u: "da", v: "ody", w: "kee", x: "cth", y: "ain", z: "sho",
+};
+
+function voynichEntropyDemo() {
+  let x = 7;
+  const rnd = () => {
+    x = (x * 1664525 + 1013904223) % 4294967296;
+    return x / 4294967296;
+  };
+  const letters = "abcdefghijklmnopqrstuvwxyz ";
+  let random = "";
+  for (let i = 0; i < VOY_SAMPLE_EN.length; i++) random += letters[Math.floor(rnd() * 27)];
+  const verbose = VOY_SAMPLE_EN.split(" ")
+    .map((w) => w.split("").map((c) => VOY_TOY_CODE[c] || "").join(""))
+    .join(" ");
+  return {
+    en: condEntropy(VOY_SAMPLE_EN),
+    random: condEntropy(random),
+    verbose: condEntropy(verbose),
+    verboseSample: verbose.slice(0, 64),
+  };
+}
+
+function ProvenanceTimeline() {
+  const theme = useHostTheme();
+  const x0 = 30;
+  const X = (y: number) => x0 + (y - 1400) * 0.97;
+  const axisY = 150;
+  const events = [
+    { y: 1600, ty: 28, end: false, l1: "约 1600 年？鲁道夫二世以 600 杜卡特买下", l2: "只是马尔齐信中转述的传闻", dashed: true },
+    { y: 1615, ty: 244, end: false, l1: "1608–1622 霍尔奇茨基签名", l2: "褪色，紫外线下才清楚", dashed: false },
+    { y: 1639, ty: 72, end: false, l1: "1639 基歇尔回信说读不懂", l2: "最早的确证记录", dashed: false },
+    { y: 1665, ty: 200, end: false, l1: "1665/66 马尔齐把书寄给基歇尔", l2: "附信至今夹在书里", dashed: false },
+    { y: 1912, ty: 116, end: true, l1: "1912 伏尼契从耶稣会买下", l2: "罗马附近的蒙德拉戈内别墅", dashed: false },
+    { y: 1944, ty: 200, end: true, l1: "1944–46 弗里德曼小组", l2: "把全文打上 IBM 穿孔卡", dashed: false },
+    { y: 1969, ty: 288, end: true, l1: "1969 捐给耶鲁大学", l2: "编号 MS 408", dashed: false },
+  ];
+  return (
+    <svg viewBox="0 0 640 310" style={{ width: "100%", maxWidth: 680, display: "block" }}>
+      <line x1={x0} y1={axisY} x2={X(2000)} y2={axisY} stroke={theme.text.tertiary} strokeWidth={1.5} />
+      {[1400, 1500, 1600, 1700, 1800, 1900, 2000].map((y) => (
+        <g key={y}>
+          <line x1={X(y)} y1={axisY - 4} x2={X(y)} y2={axisY + 4} stroke={theme.text.tertiary} />
+          <text x={X(y)} y={axisY + 18} textAnchor="middle" fontSize={10} fill={theme.text.tertiary}>{y}</text>
+        </g>
+      ))}
+      <rect x={X(1404)} y={axisY - 7} width={X(1438) - X(1404)} height={14} fill={theme.accent.primary} rx={3} />
+      <text x={X(1404)} y={axisY + 40} fontSize={11} fontWeight={600} fill={theme.accent.primary}>1404–1438 羊皮纸</text>
+      <text x={X(1404)} y={axisY + 55} fontSize={10} fill={theme.text.secondary}>碳十四测年，95% 置信</text>
+      <line x1={X(1440)} y1={axisY - 22} x2={X(1595)} y2={axisY - 22} stroke={theme.text.quaternary} strokeDasharray="3 3" />
+      <text x={(X(1440) + X(1595)) / 2} y={axisY - 28} textAnchor="middle" fontSize={10} fill={theme.text.tertiary}>约 150 年完全空白</text>
+      {events.map((e) => {
+        const up = e.ty < axisY;
+        const anchor = e.end ? "end" : "start";
+        const tx = X(e.y) + (e.end ? 4 : -4);
+        return (
+          <g key={e.l1}>
+            <line x1={X(e.y)} y1={axisY} x2={X(e.y)} y2={up ? e.ty + 14 : e.ty - 16} stroke={theme.text.tertiary} strokeDasharray={e.dashed ? "3 3" : undefined} />
+            <circle cx={X(e.y)} cy={axisY} r={3.5} fill={theme.text.primary} />
+            <text x={tx} y={e.ty - 4} textAnchor={anchor} fontSize={11} fill={theme.text.primary}>{e.l1}</text>
+            <text x={tx} y={e.ty + 10} textAnchor={anchor} fontSize={10} fill={theme.text.secondary}>{e.l2}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function VoynichWordSlots() {
+  const theme = useHostTheme();
+  const words = [
+    { parts: [["qo", 0], ["k", 1], ["ee", 2], ["dy", 3]] },
+    { parts: [["", 0], ["ch", 1], ["e", 2], ["dy", 3]] },
+    { parts: [["", 0], ["sh", 1], ["e", 2], ["dy", 3]] },
+    { parts: [["", 0], ["d", 1], ["a", 2], ["iin", 3]] },
+    { parts: [["o", 0], ["k", 1], ["a", 2], ["iin", 3]] },
+  ] as { parts: [string, number][] }[];
+  const slotNames = ["前缀", "开头", "中间", "结尾"];
+  const colX = [150, 250, 350, 450];
+  const tones = [theme.text.tertiary, theme.accent.primary, theme.text.secondary, theme.text.primary];
+  return (
+    <svg viewBox="0 0 640 250" style={{ width: "100%", maxWidth: 680, display: "block" }}>
+      {slotNames.map((n, i) => (
+        <g key={n}>
+          <rect x={colX[i] - 44} y={14} width={88} height={200} rx={6} fill={theme.fill.tertiary} />
+          <text x={colX[i]} y={34} textAnchor="middle" fontSize={12} fontWeight={600} fill={theme.text.primary}>{n}</text>
+        </g>
+      ))}
+      {words.map((w, r) => {
+        const y = 66 + r * 34;
+        const whole = w.parts.map((p) => p[0]).join("");
+        return (
+          <g key={whole}>
+            <text x={60} y={y} textAnchor="middle" fontSize={14} fontFamily="ui-monospace, Menlo, monospace" fontWeight={600} fill={theme.text.primary}>{whole}</text>
+            {w.parts.map(([s, slot]) => (
+              <text key={slot} x={colX[slot]} y={y} textAnchor="middle" fontSize={14} fontFamily="ui-monospace, Menlo, monospace" fill={s ? tones[slot] : theme.text.quaternary}>{s || "·"}</text>
+            ))}
+          </g>
+        );
+      })}
+      <text x={560} y={80} fontSize={11} fill={theme.text.secondary}>每个位置</text>
+      <text x={560} y={96} fontSize={11} fill={theme.text.secondary}>只能出现</text>
+      <text x={560} y={112} fontSize={11} fill={theme.text.secondary}>少数几种</text>
+      <text x={560} y={128} fontSize={11} fill={theme.text.secondary}>字符</text>
+      <text x={320} y={238} textAnchor="middle" fontSize={11} fill={theme.text.tertiary}>用 EVA 转写的几个常见词：像拼积木，很少越出这个格式</text>
+    </svg>
+  );
+}
+
+function Day56() {
+  const theme = useHostTheme();
+  const demo = voynichEntropyDemo();
+  const r2 = (v: number) => Number(v.toFixed(2));
+
+  return (
+    <Stack gap={28}>
+      <Stack gap={10}>
+        <Row gap={6} align="center" wrap>
+          <Pill size="sm">2026-12-18</Pill>
+          <Pill size="sm">历史 · 密码学 · 统计</Pill>
+          <Pill size="sm">深入模式</Pill>
+        </Row>
+        <H1>伏尼契手稿：没人读得懂的书，统计和测年能告诉我们什么</H1>
+        <Text tone="secondary">
+          耶鲁大学的图书馆里有一本巴掌大的羊皮纸书，约 240 页，画满了不存在的植物、泡在绿色池子里的裸体女人和奇怪的星图，配着三万多个用无人认识的文字写成的「词」。六百年来，皇帝、炼金术士、二战密码破译专家和人工智能都试过，没有一个人读懂过一句。
+          今天不猜它写了什么，而是讲一件更有用的事：在完全读不懂的情况下，碳十四测年、笔迹分析和信息论统计各自能证明什么、不能证明什么；以及为什么每隔一两年就有人宣布「破解了」，又很快被否定。这套判断方法，你在评估任何「突破性发现」时都用得上。
+        </Text>
+      </Stack>
+
+      <Row gap={24} wrap>
+        <Stat value="1404–1438" label="羊皮纸的碳十四年代，95% 置信区间" tone="info" />
+        <Stat value="约 3.8 万" label="词次，其中约 8000 个不同的词" />
+        <Stat value="5 位" label="2020 年笔迹分析认出的抄写者人数" />
+        <Stat value="0" label="经得起检验的破译" />
+      </Row>
+
+      <Divider />
+
+      <Stack gap={12}>
+        <H2>零、先补基础</H2>
+        <Table
+          headers={["词", "意思"]}
+          rows={[
+            ["碳十四测年", "活的生物不断吸收碳，其中有极少量放射性的碳十四；死后不再吸收，碳十四按半衰期约 5700 年慢慢衰减。测剩下多少，就能推算生物死了多久。羊皮纸是动物皮，测的是动物死亡的年代"],
+            ["EVA", "「可扩展伏尼契字母表」，研究者约定的转写方案：把每个伏尼契字符对应成一个拉丁字母，方便用电脑统计。它只是标签，不代表读音"],
+            ["词次 / 词型", "「to be or not to be」有 6 个词次（总词数）、4 个词型（不同的词）"],
+            ["齐普夫定律", "在自然语言里，最常见的词出现次数约是第二常见的 2 倍、第三常见的 3 倍，以此类推，频率和排名成反比"],
+            ["条件熵 h2", "已知前一个字符时，下一个字符平均还有多少「不确定性」，单位是比特。越低说明字符组合越死板、越好猜"],
+            ["替换密码", "把每个字母固定换成另一个符号。最简单的密码，凯撒密码就是一种。它不改变字母的排列规律，只是换了外衣"],
+          ]}
+          columnAlign={["left", "left"]}
+        />
+      </Stack>
+
+      <Stack gap={12}>
+        <H2>一、这本书的来历：确证的和传说的</H2>
+        <ProvenanceTimeline />
+        <Text tone="tertiary" size="small">按耶鲁大学拜内克图书馆、赞德贝亨的来源考证等公开资料绘制 · 虚线表示传闻</Text>
+        <Text>
+          流传最广的故事是：神圣罗马帝国皇帝鲁道夫二世花 600 杜卡特金币买下这本书，以为是 13 世纪英国学者罗杰·培根的著作。但这个说法唯一的来源，是 1665 或 1666 年布拉格医生马尔齐寄书给罗马耶稣会学者基歇尔时的附信，信里写的是：「拉斐尔博士告诉我」这本书曾属于鲁道夫皇帝。
+          这是隔了几十年的二手转述，马尔齐自己也写了「我对此不下判断」。培根作者说更早已被否定：羊皮纸比培根去世晚了一百多年。
+        </Text>
+        <Text>
+          更可靠的证据是第一页上皇家药剂师霍尔奇茨基的签名，用了他 1608 年才获得的贵族头衔，所以签于 1608 到 1622 年之间。这个签名已经褪得看不见，1914 年前后才被化学方法显现出来，今天用紫外线拍摄能清楚看到。
+          2008 年，捷克历史学家在罗马档案中发现了基歇尔 1639 年的一封回信，说他读不懂别人寄来的抄样，这是目前最早的确证记录。
+        </Text>
+        <Callout tone="info" title="买下它的人，和牛虻、布尔代数有关">
+          1912 年，罗马耶稣会因经费紧张出售藏书，古书商威尔弗里德·伏尼契在罗马附近的蒙德拉戈内别墅买下了约 30 部手稿，其中就有这一本，从此它以他的名字命名。伏尼契去世后，书传给了他的遗孀艾捷尔·伏尼契，她就是小说《牛虻》的作者，这本小说在中国家喻户晓；她的父亲是发明布尔代数的数学家乔治·布尔。你写的每一个 if 语句，都和这本书的主人家有点关系。
+        </Callout>
+      </Stack>
+
+      <Stack gap={12}>
+        <H2>二、碳十四测出的是羊皮纸，不是墨水</H2>
+        <Text>
+          2009 年，亚利桑那大学从四页羊皮纸上各取了一小块做碳十四测年，四个结果高度一致，合起来的 95% 置信区间是公元 1404 到 1438 年。这一下否定了大量理论：培根写的、16 世纪约翰·迪伊伪造的、伏尼契自己 20 世纪伪造的，都站不住了。
+        </Text>
+        <Text>
+          但实验室的报告里专门写了一句：<strong>这次测的是羊皮纸，不是在上面书写的时间。</strong>理论上，有人可以拿一叠放了几十年的旧羊皮纸来写。研究者认为这不太可能：羊皮纸很贵，一般不会久存；墨水和颜料的化学分析与 15 世纪一致；文字绕开插图、没有刮擦重写的痕迹，对其中十页的多光谱成像也没有发现明显的刮写痕迹。
+          所以「15 世纪上半叶写成」是多条证据叠加后的最佳推断，不是碳十四单独证明的。
+        </Text>
+        <Callout tone="neutral" title="2024 年的新发现：第一页边上的三列字母">
+          耶鲁 2014 年拍的多光谱照片直到 2024 年才被中世纪手稿专家戴维斯仔细分析。第一页右边缘原来只能看出模糊的 a、b、c、d、e，紫外线下显出了<strong>三列</strong>：一列拉丁字母、一列伏尼契字符、一列错开一位的拉丁字母。戴维斯和赞德贝亨比对笔迹，认为是马尔齐写的，可能是 17 世纪人尝试用替换密码破解它的痕迹。这说明它从一开始就被当成密码来对待，也说明那条路走不通。
+        </Callout>
+      </Stack>
+
+      <Stack gap={12}>
+        <H2>三、看不懂内容，也能分析统计规律</H2>
+        <Text>
+          1944 到 1946 年，曾领导破译日本「紫色」密码的美国陆军密码专家威廉·弗里德曼组织同事下班后研究这本书，把文字转写到 IBM 穿孔卡上，这可能是最早的机器可读学术文本之一。1976 年，海军出身的密码学家柯里尔发现书里有两套统计上明显不同的「方言」，叫 A 和 B，并认为至少有两个人的笔迹。2020 年，戴维斯用数字古文字学方法逐字比对字形，认出了<strong>五位抄写者</strong>：第 1 位写 A，其余四位写 B。
+        </Text>
+        <Text>
+          这些统计规律中，有的看起来很像语言：
+        </Text>
+        <Table
+          headers={["规律", "观察", "说明什么"]}
+          rows={[
+            ["齐普夫定律", "最常见词约是第二常见词的两倍、第三常见词的三倍", "自然语言都有这个特征，所以它是「像语言」的必要条件。但不是充分条件：1992 年学者 Wentian Li 证明，随机敲键盘、空格随机出现的「猴子打字」文本也大致服从齐普夫定律"],
+            ["分章用词", "草药、天文、浴池等不同插图部分，各有偏爱的高频词", "像是不同主题的章节，内容和插图有关"],
+            ["词的结构极其死板", "词像是由前缀、开头、中间、结尾几个固定位置拼成，每个位置只能放少数几种字符", "很少有自然语言这么整齐，更像是按某种规则生成的"],
+            ["大量重复", "同一个词常常连写两三次，相邻的词常常只差一个字符", "在已知语言中非常罕见"],
+            ["条件熵极低", "已知前一个字符，下一个字符非常好猜", "低于 2020 年耶鲁鲍恩和林德曼测过的 250 多种语言的样本"],
+          ]}
+          columnAlign={["left", "left", "left"]}
+        />
+        <VoynichWordSlots />
+        <Text tone="tertiary" size="small">示意图 · 词例为常见的 EVA 转写词，槽位划分为简化示意，学界有多种划分方案</Text>
+      </Stack>
+
+      <Stack gap={12}>
+        <H2>四、条件熵：一把排除假设的尺子</H2>
+        <Text>
+          条件熵 h2 问的是：看到前一个字符后，下一个字符还有多难猜。英文里 q 后面几乎总是 u，这一对贡献的不确定性就很低；随机字母串里，什么都可能出现，不确定性最高。下面三个数字是在你的电脑上现算的：
+        </Text>
+        <BarChart
+          categories={["一段英文（约 900 字符）", "同样长度的随机字母", "把英文按玩具规则「一字母换成一串」", "伏尼契（文献值，依转写约 2.0–2.4）"]}
+          series={[{ name: "条件熵 h2", data: [r2(demo.en), r2(demo.random), r2(demo.verbose), 2.2], tone: "info" }]}
+          valueSuffix=" 比特"
+          height={240}
+          showValues
+        />
+        <Text tone="tertiary" size="small">
+          前三项本机计算，样本短会让数值略偏低（长篇英文约 3.3）；第四项取鲍恩与林德曼 2020 年论文中不同转写方案结果的中间值。玩具密码的输出开头是：{demo.verboseSample}…
+        </Text>
+        <Text>
+          这个尺子的威力在于<strong>排除</strong>。简单替换密码只给每个字母换个符号，字符之间的搭配规律原封不动，h2 和原文完全一样。伏尼契的 h2 比任何已测的欧洲语言都低得多，所以它<strong>不可能</strong>只是拉丁语、意大利语、德语等的简单替换，几百年来按这个思路「破译」的人从起点就错了。
+          但看第三根柱子：如果把每个字母换成固定的一串字符，字符之间的搭配就变得非常死板，h2 一下子降到和伏尼契差不多。这类「冗长替换密码」是目前仍然可行的假设之一。
+        </Text>
+        <Callout tone="info" title="2025 年的一个概念验证">
+          2025 年 11 月，格雷什科在《密码学》期刊上发表了一种叫「纳伊贝密码」的方案：用骰子把拉丁文或意大利文随机切成单字母和双字母，再查几张表，把它们换成符合伏尼契词形规则的字符串，全程只用 15 世纪就有的骰子、纸和表格。加密出来的文本可以完整解密，同时再现了伏尼契的许多统计特征。
+          作者明确说：这不是破译，也不主张伏尼契就是这样做的，只是证明「它是密文」这个假设在统计上仍然站得住。这是一种值得学习的表述方式。
+        </Callout>
+      </Stack>
+
+      <Stack gap={12}>
+        <H2>五、三种主要假设，各有证据也各有麻烦</H2>
+        <Table
+          headers={["假设", "支持的证据", "麻烦"]}
+          rows={[
+            ["真实语言，用了一套自创的字母", "齐普夫分布、分章用词、词长分布都像语言；5 位抄写者似乎在共同记录真实内容", "条件熵低于所有已测语言；过多的重复和死板的词形很难用任何已知语言解释"],
+            ["密码（加密了某种语言）", "17 世纪就被当作密码；冗长替换类方案能再现主要统计特征", "简单替换已被排除；没有人找到能解出连贯文本的具体规则"],
+            ["无意义的伪造或「伪文字」", "2004 年拉格演示用 16 世纪的卡尔达诺格板加音节表，一个人两三个月就能写出类似文本；2019 年蒂姆和辛纳提出「照着前面的词改一两笔接着写」的自我复制模型，能解释大量相似词", "15 世纪有人花大价钱造一本 240 页的假书，动机不明；五位抄写者协作造假也难解释；有些语言般的统计特征需要额外解释"],
+          ]}
+          columnAlign={["left", "left", "left"]}
+        />
+        <Text>
+          三种假设也可以部分同时成立，比如一套有意义的内容，用会产生大量冗余字符的规则写出来。目前比较稳妥的说法是：它很可能产生于 15 世纪上半叶的中欧或阿尔卑斯地区，由几位抄写者合作完成；其余都是未解问题。
+        </Text>
+      </Stack>
+
+      <Stack gap={12}>
+        <H2>六、为什么「破解」总被推翻</H2>
+        <Table
+          headers={["年份", "谁", "宣称", "问题"]}
+          rows={[
+            ["1921", "宾夕法尼亚大学纽博尔德", "每个字符里藏着显微镜才能看见的古希腊速记，内容证明培根发明了显微镜", "1931 年曼利指出：那些「笔画」是墨水在粗糙羊皮纸上干裂的纹路；每个符号可有多种解读，还允许随意调换字母顺序，几乎能读出任何内容"],
+            ["2017", "电视编剧吉布斯（《泰晤士报文学增刊》）", "是女性健康手册，每个字符是拉丁语缩写", "只给出两行译文，拉丁语法不通；依赖一份并不存在的「索引」"],
+            ["2018", "阿尔伯塔大学两位学者", "人工智能比对 400 种语言后判断是希伯来语的字母重排", "被媒体报道成「AI 破解」，作者本人只说是「起点」；只给出了极少量、需要人工修补的句子，语言预测也不等于翻译"],
+            ["2019", "布里斯托大学的一位荣誉研究员", "是一种「原始罗曼语」，由修女为阿拉贡王后编写", "语言学家指出「原始罗曼语」作为书写语言并不存在，推理循环；大学两天后撤下了新闻稿"],
+          ]}
+          columnAlign={["left", "left", "left", "left"]}
+        />
+        <Text>
+          这些失败有一个共同的模式：<strong>自由度太大</strong>。如果一个符号可以对应好几个字母，可以随意调换顺序，可以在几种语言之间挑，可以自由补全缩写，那么几乎任何一段乱码都能「译」出几个看起来通顺的词。这和机器学习里的过拟合是同一件事：参数够多，什么数据都能拟合，但没有预测能力。
+          真正的破译应该是一套<strong>固定的、事先写清楚的规则</strong>，用在从没看过的页面上，也能稳定地产出语法正确、内容连贯、和插图相符的文本，并且被独立的专家复现。到目前为止，没有一个方案做到。
+        </Text>
+      </Stack>
+
+      <Stack gap={12}>
+        <H2>七、这会怎样改变你的决策</H2>
+        <Table
+          headers={["场景", "不知道的时候", "知道之后"]}
+          rows={[
+            ["读到「AI 破解千古之谜」「某某语言被解读」的新闻", "转发并惊叹", "先问四件事：规则是否固定、公开？在没用来设计规则的部分上是否同样有效？产出的是连贯文本还是零星单词？有没有独立专家复现？作者本人怎么措辞？"],
+            ["评估自己或同事的模型、算法「效果很好」", "看到在手头数据上拟合得好就满意", "警惕伏尼契式的自由度陷阱：调过的参数、挑过的数据、事后的解释越多，结果越不可信。一定要留出没碰过的测试集，事先写好评判标准"],
+            ["拿到一个陌生的固件或数据文件，想知道里面是什么", "直接用文本编辑器打开乱翻", "先算熵：明文和代码熵较低，压缩或加密的数据每字节接近 8 比特。binwalk 等工具的熵图就是这个原理，能快速定位哪段是压缩包、哪段被加密了"],
+            ["用一个测试或指标来下结论", "指标符合就认为证明了假设", "分清必要条件和充分条件：服从齐普夫定律是语言的必要条件，但随机打字也能做到。一个测试能排除假设时最有力，能「符合」很多假设时几乎没有信息量"],
+            ["看测年、日志时间戳这类「时间证据」", "以为测到的就是事件发生的时间", "问清楚测的是哪个东西的时间：碳十四测的是羊皮纸，不是书写；文件修改时间测的是最后写入，不是创建；日志时间是写日志那台机器的时钟。事件时间往往要靠多条证据推断"],
+            ["听到「据说」「相传」的历史故事", "当成事实", "追到最早的原始来源：鲁道夫二世 600 杜卡特只有一封信里的二手转述。很多「众所周知」的故事，源头只有一句话"],
+          ]}
+          columnAlign={["left", "left", "left"]}
+        />
+        <Callout tone="neutral" title="这些知识的边界">
+          伏尼契的统计结果依赖转写方案：哪些笔画算一个字符、哪里算词的分界，学界并不统一，条件熵等数值会随之变化，但「明显低于已知语言」这一结论在各种方案下都成立。
+          本页的条件熵演示用的是不到一千个字符的短样本和一个我自拟的玩具密码，只用来说明原理，不代表任何实际的破译方案。五位抄写者是戴维斯基于字形的判断，仍有讨论空间。来历中的空白期和鲁道夫二世的拥有权都没有定论。
+        </Callout>
+      </Stack>
+
+      <Divider />
+
+      <Stack gap={16}>
+        <H2>记住这三句就够了</H2>
+        <KeyPoint
+          n={1}
+          title="碳十四测的是羊皮纸，结论靠多条证据叠加"
+          body="1404–1438 年是动物死亡的年代；墨水分析、没有刮擦重写、文字绕开插图等证据合起来，才推断出 15 世纪上半叶写成。鲁道夫二世买书只是二手传闻。"
+        />
+        <KeyPoint
+          n={2}
+          title="统计最擅长排除，不擅长证明"
+          body="条件熵远低于任何已测语言，排除了简单替换密码；齐普夫定律连随机打字都能满足，只是必要条件。冗长替换密码、自创语言、伪文字至今都没被排除。"
+        />
+        <KeyPoint
+          n={3}
+          title="自由度太大的解释，什么都能「解释」"
+          body="一个符号多种读法、随意调换顺序、在多种语言里挑，任何乱码都能读出几个词。真破译要固定规则、在没看过的页面上有效、被独立复现，评估任何模型和发现都适用。"
+        />
+      </Stack>
+
+      <Card>
+        <CardHeader trailing={<Text size="small" tone="tertiary">5 题</Text>}>
+          自测：想好了再展开答案
+        </CardHeader>
+        <CardBody>
+          <Stack gap={12}>
+            <Quiz
+              n={1}
+              question="碳十四测年给出 1404–1438 年。有人说：「所以这本书就是 15 世纪初写的，铁证如山。」这句话哪里过头了？"
+              answer="碳十四测的是羊皮纸，也就是做羊皮纸的动物死亡的年代，不是墨水写上去的时间。理论上可以用存放多年的旧羊皮纸书写。「15 世纪上半叶写成」是综合推断：墨水和颜料成分与那个时代一致，文字绕开插图、没有刮掉旧字重写的痕迹，羊皮纸昂贵不太会久存。碳十四有力地排除了培根（13 世纪）和伏尼契自己伪造等说法，但单独不能确定书写年代。"
+            />
+            <Divider />
+            <Quiz
+              n={2}
+              question="为什么伏尼契的条件熵很低，就能排除「它是拉丁语的简单替换密码」？"
+              answer="简单替换密码只是把每个字母固定换成另一个符号，字母之间谁跟在谁后面的规律完全不变，所以密文的条件熵和原文一样。拉丁语等欧洲语言的条件熵约 3 比特以上，伏尼契只有约 2 比特，比所有测过的语言都低。如果它只是某种已知语言的简单替换，熵不会凭空降低，因此这个假设可以排除。"
+            />
+            <Divider />
+            <Quiz
+              n={3}
+              question="伏尼契的词频服从齐普夫定律。这能证明它是有意义的语言吗？"
+              answer="不能。齐普夫定律是自然语言的必要条件而非充分条件：1992 年学者 Wentian Li 证明，随机敲键盘、空格随机出现的文本也大致服从齐普夫定律。它能说明伏尼契不是很拙劣的乱写，任何密码假设也必须保留这一特征，但不能证明有意义。统计测试在能排除某个假设时最有力。"
+            />
+            <Divider />
+            <Quiz
+              n={4}
+              question="有人宣布破解了伏尼契：「每个符号可以代表两三个字母，词可以是拉丁语或意大利语方言，缩写按上下文补全，我已经译出了一整段。」你会用什么标准检验？"
+              answer="这个方案自由度太大：一符多义、语言可选、缩写自由补全，几乎任何乱码都能读出几个通顺的词，就像参数过多的模型能拟合任何数据。检验标准：规则要固定并公开，不能边译边改；把规则用在他没看过的页面上，看能否稳定地产出语法正确、内容连贯、与插图相符的文本；由独立的语言学家和中世纪手稿专家复现。纽博尔德、吉布斯等人的方案都倒在这些标准上。"
+            />
+            <Divider />
+            <Quiz
+              n={5}
+              question="你拿到一个设备固件 bin 文件，想知道里面哪些部分是代码、哪些被压缩或加密了。今天的知识能帮上什么忙？"
+              answer="可以按块计算熵。代码、明文字符串、配置数据有大量重复和规律，熵明显较低；压缩或加密的数据看起来接近随机，每字节的熵接近 8 比特。画出沿文件偏移的熵曲线，突然升到接近 8 比特的平台通常就是压缩包或加密区，binwalk 的熵分析就是这个原理。要区分压缩和加密还需进一步检查文件头、尝试解压等，熵只能告诉你「这里很随机」。"
+            />
+          </Stack>
+        </CardBody>
+      </Card>
+
+      <Stack gap={8}>
+        <H3>想继续深挖的话</H3>
+        <Text tone="secondary">
+          耶鲁拜内克图书馆提供全书高清扫描，可以免费在线翻看。赞德贝亨的网站 voynich.nu 是最全面、最谨慎的资料汇总，包括来历考证和各种统计。戴维斯的博客「Manuscript Road Trip」有 2024 年多光谱成像的详细图文。
+          想自己动手的话，可以下载 EVA 转写文本，用几行 Python 算词频和条件熵，和中文、英文对比。日志里的「BPE 分词」和信息论相关，可以接着学。
+        </Text>
+        <Text size="small" style={{ color: theme.text.quaternary }}>
+          本课事实于 2026-12-18 通过网络检索核对，来源包括亚利桑那大学 NSF-AMS 实验室 2009 年给耶鲁的测年报告、耶鲁大学拜内克图书馆的手稿介绍与马尔齐信件目录（Beinecke MS 408A）、耶鲁新闻 2016 年关于影印本与赞德贝亨来源考证的报道、Yale Review (2017)《The Unknown Is Still Winning》、
+          维基百科「伏尼契手稿」条目、Reddy 与 Knight (2011)《What We Know About The Voynich Manuscript》、Bowern 与 Lindemann (2020) 及 Lindemann 关于字符熵的论文、Davis (2020, Manuscript Studies)《How Many Glyphs and How Many Scribes?》、Davis 2024 年关于多光谱成像的博客与《艺术新闻》报道、
+          Greshko (2025, Cryptologia)《The Naibbe cipher》、Rugg (2004, Cryptologia)《An Elegant Hoax?》、Reeds 关于弗里德曼转写的文章、D'Imperio《The Voynich Manuscript: An Elegant Enigma》（美国国家安全局公开文件）、Ars Technica 2017 与 2019 年关于吉布斯和切希尔的报道、Zandbergen (2019)《No News about the Voynich Manuscript?》，以及 Voynich Lab 的破译声明汇总。
+          条件熵演示为本机计算，玩具密码为自拟，示意图为简化绘制。
+        </Text>
+      </Stack>
+    </Stack>
+  );
+}
+
 const LESSONS = [
   {
     day: 1,
@@ -20427,6 +20810,13 @@ const LESSONS = [
     topic: "万神殿的罗马混凝土：为什么两千年不坏",
     takeaway: "石灰加火山灰能在水下硬化，强度约 10 MPa，只有现代混凝土几分之一，长处是耐久不是强度；万神殿越往上越薄、骨料越轻，约 114 年图拉真时动工、哈德良时完工；热拌留下的石灰团块能堵住约 0.5 mm 裂缝（2023 普里韦尔诺、2025 庞贝工地），港口混凝土在海水里长出铝托贝莫来石是另一套机制；穹顶下部早已沿经线开裂，像一圈拱照样稳；现代混凝土短命在钢筋：碳化深度 ∝ √t，保护层翻倍、开始生锈时间变四倍；看房认顺筋裂缝和锈斑，别凿保护层，警惕幸存者偏差",
   },
+  {
+    day: 56,
+    date: "2026-12-18",
+    category: "历史 · 密码学 · 统计",
+    topic: "伏尼契手稿：没人读得懂的书，统计和测年能告诉我们什么",
+    takeaway: "碳十四 1404–1438 测的是羊皮纸不是书写，15 世纪上半叶是多证据推断；鲁道夫二世 600 杜卡特只是马尔齐信中二手传闻，最早确证是 1639 年基歇尔回信；5 位抄写者、A/B 两种方言；条件熵约 2 比特、低于 250 多种语言，排除了简单替换密码，冗长替换（2025 纳伊贝密码概念验证）、自创语言、伪文字都未排除；齐普夫定律随机打字也满足，只是必要条件；历次「破解」败在自由度太大，等同过拟合；真破译需固定规则、对未见页面有效、独立复现；熵分析也能定位固件里的压缩和加密段",
+  },
 ];
 
 const LATEST_DAY = LESSONS[LESSONS.length - 1].day;
@@ -20486,7 +20876,8 @@ function LessonBody({ day }: { day: number }) {
   if (day === 52) return <Day52 />;
   if (day === 53) return <Day53 />;
   if (day === 54) return <Day54 />;
-  return <Day55 />;
+  if (day === 55) return <Day55 />;
+  return <Day56 />;
 }
 
 export default function DailyKnowledge() {
