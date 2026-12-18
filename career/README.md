@@ -26,14 +26,14 @@
 
 ## 笔记在哪
 
-Canvas 存在本机工作区目录里，不进仓库：
+Canvas 的正本存在本机工作区目录里，仓库的 [`../canvases/`](../canvases/) 里有副本：
 
 ```
 ~/.cursor/projects/c-Users-mingheh-daily-knowledge/canvases/career-transition.canvas.tsx
 ```
 
 加新课时：在 `const LESSONS = [` 之前插入 `LessonN` 组件，往 `LESSONS` 里追加 `{n, date, category, topic, takeaway}`，在 `LessonBody` 里加路由，并把 `career-transition.canvas.data.json` 设为 `{"selectedLesson": N}`。
-字符串属性里不要用英文双引号，用「」。上完一课后更新 [`log.md`](./log.md)，然后提交并推送到 GitHub。
+字符串属性里不要用英文双引号，用「」。上完一课后更新 [`log.md`](./log.md)，把 canvas 复制到 `../canvases/`，然后提交并推送到 GitHub。
 
 ## 已产出的附件
 

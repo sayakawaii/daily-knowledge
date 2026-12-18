@@ -17,8 +17,14 @@
 ~/.cursor/projects/c-Users-mingheh-daily-knowledge/canvases/daily-knowledge.canvas.tsx
 ```
 
-Canvas 不进这个仓库（它依赖本地 IDE 渲染）。仓库里的 [`log.md`](./log.md) 是纯文本的学习索引，
-用来记录学过什么、避免重复选题，也方便定时任务读取。
+仓库的 [`canvases/`](./canvases/) 里有一份副本（要在 Cursor 里打开才能渲染，GitHub 上只能看源码）。
+本机那份是正本，每上完一课再复制一次：
+
+```bash
+cp ~/.cursor/projects/c-Users-mingheh-daily-knowledge/canvases/*.canvas.{tsx,data.json} canvases/
+```
+
+仓库里的 [`log.md`](./log.md) 是纯文本的学习索引，用来记录学过什么、避免重复选题，也方便定时任务读取。
 
 ## 每日提醒
 
